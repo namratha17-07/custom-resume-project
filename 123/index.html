@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Job Portal & Resume Builder</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- Include jsPDF for PDF export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <!-- Include html2canvas for screenshot -->
+  <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+  <style>
+    /* Basic styling, header, footer, cards */
+    body {
+      margin: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #f5f7fa; color: #222;
+      min-height: 100vh; display: flex; flex-direction: column;
+    }
+    header {
+      background: #0047ab;
+      color: white;
+      padding: 1rem 2rem;
+      display: flex; justify-content: space-between; align-items: center;
+      position: sticky; top: 0; z-index: 10;
+    }
+    header h1 {
+      margin: 0; font-weight: 700;
+      font-size: 1.8rem;
+      cursor: pointer;
+    }
+    nav button {
+      background: transparent;
+      border: 1.5px solid white;
+      color: white;
+      padding: 0.3rem 1rem;
+      margin-left: 1rem;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: background 0.3s, color 0.3s;
+    }
+    nav button:hover {
+      background: white;
+      color: #0047ab;
+    }
+
+    main {
+      flex-grow: 1;
+      max-width: 900px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+    }
+    .search-bar {
+      display: flex;
+      max-width: 600px;
+      margin: 0 auto 2rem;
+    }
+    .search-bar input {
+      flex-grow: 1;
+      padding: 0.8rem 1rem;
+      font-size: 1rem;
+      border: 1.5px solid #ccc;
+      border-right: none;
+      border-radius: 4px 0 0 4px;
+      outline-offset: 2px;
+    }
+    .search-bar button {
+      padding: 0 1.5rem;
+      border: 1.5px solid #0047ab;
+      background: #0047ab;
+      color: white;
+      border-radius: 0 4px 4px 0;
+      cursor: pointer;
+      font-weight: 600;
+      transition: background 0.3s;
+    }
+    .search-bar button:hover {
+      background: #003080;
+    }
+    .categories {
+      display: flex;
+      justify-content: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 3rem;
+    }
+    .category-card {
+      background: white;
+      padding: 0.7rem 1.3rem;
+      border-radius: 20px;
+      box-shadow: 0 2px 6px rgb(0 0 0 / 0.1);
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.3s, color 0.3s;
+    }
+    .category-card.selected {
+      background: #0047ab;
+      color: white;
+      box-shadow: 0 2px 12px rgb(0 71 171 / 0.7);
+    }
+
+    .jobs-preview {
+      display: grid;
+      grid-template-columns: repeat(auto-fit,minmax(280px,1fr));
+      gap: 1.2rem;
+      margin-bottom: 3rem;
+    }
+    .job-card {
+      background: white;
+      padding: 1rem 1.2rem;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgb(0 0 0 / 0.1);
+      cursor: pointer;
+      transition: box-shadow 0.3s;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .job-card:hover {
+      box-shadow: 0 4px 16px rgb(0 0 0 / 0.15);
+    }
+    .job-title {
+      font-weight: 700;
+      font-size: 1.1rem;
+      margin-bottom: 0.3rem;
+      color: #0047ab;
+    }
+    .company-name {
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 0.3rem;
+    }
+    .job-location {
+      font-size: 0.9rem;
+      color: #777;
+      margin-bottom: 0.5rem;
+    }
+
+    .view-all-jobs {
+      text-align: center;
+      margin-top: 1rem;
+    }
+    .view-all-jobs a {
+      background: #0047ab;
+      color: white;
+      text-decoration: none;
+      padding: 0.8rem 2rem;
+      border-radius: 6px;
+      font-weight: 700;
+      display: inline-block;
+      transition: background 0.3s;
+    }
+    .view-all-jobs a:hover {
+      background: #003080;
+    }
+
+    /* Modal styling (simplified) */
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgb(0 0 0 / 0.5);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 100;
+    }
+    .modal.active {
+      display: flex;
+    }
+    .modal-content {
+      background: white;
+      border-radius: 8px;
+      padding: 2rem;
+      width: 90%;
+      max-width: 400px;
+      position: relative;
+      box-shadow: 0 4px 24px rgb(0 0 0 / 0.3);
+    }
+    .modal-close {
+      position: absolute;
+      top: 0.5rem;
+      right: 1rem;
+      font-size: 1.5rem;
+      cursor: pointer;
+      color: #333;
+      font-weight: 700;
+    }
+    .modal-content form {
+      display: flex;
+      flex-direction: column;
+    }
+    .modal-content label {
+      margin: 0.7rem 0 0.3rem;
+      font-weight: 600;
+    }
+    .modal-content input {
+      padding: 0.5rem 0.8rem;
+      font-size: 1rem;
+      border: 1.3px solid #ccc;
+      border-radius: 4px;
+      outline-offset: 2px;
+    }
+    .modal-content button.submit-btn {
+      margin-top: 1.3rem;
+      background: #0047ab;
+      border: none;
+      padding: 0.8rem 1.2rem;
+      color: white;
+      font-weight: 700;
+      cursor: pointer;
+      border-radius: 4px;
+      transition: background 0.3s;
+    }
+    .modal-content button.submit-btn:hover {
+      background: #003080;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1 onclick="showSection('home')">Job Portal & Resume Builder</h1>
+    <nav>
+      <button onclick="showSection('home')">Home</button>
+      <button onclick="showSection('resume')">Resume Builder</button>
+      <button id="theme-toggle">🌙 Dark Mode</button>
+      <button id="login-btn">Login</button>
+      <button id="signup-btn">Sign Up</button>
+    </nav>
+  </header>
+
+  <!-- Home Section -->
+  <section id="home-section" class="page-section active">
+    <main>
+      <form id="search-form" class="search-bar" role="search" aria-label="Job search form">
+        <input id="search-input" type="search" placeholder="Search jobs, companies, locations…" aria-label="Search jobs" />
+        <button type="submit" aria-label="Search jobs">Search</button>
+      </form>
+
+      <section class="categories" aria-label="Job categories" id="category-list">
+        <!-- Categories inserted by JS -->
+      </section>
+
+      <section class="jobs-preview" id="job-list">
+        <!-- Preview jobs inserted by JS -->
+      </section>
+
+      <div class="view-all-jobs">
+        <a href="#jobs" aria-label="View all job listings">View All Jobs &rarr;</a>
+      </div>
+    </main>
+  </section>
+
+  <!-- Resume Builder Section -->
+  <section id="resume-section" class="page-section">
+    <div class="container">
+      <header>
+        <h1>Advanced Resume Builder</h1>
+        <p>Create professional resumes with AI assistance</p>
+      </header>
+
+      <div class="builder">
+        <form id="resume-form">
+          <h2>Template Selection</h2>
+          <label for="template-selector">Choose Template</label>
+          <div id="template-container"></div>
+
+          <h2>Personal Information</h2>
+          <label for="name">Full Name</label>
+          <input type="text" id="name" placeholder="John Doe">
+
+          <label for="email">Email</label>
+          <input type="email" id="email" placeholder="john@example.com">
+
+          <label for="phone">Phone</label>
+          <input type="tel" id="phone" placeholder="(123) 456-7890">
+
+          <label for="address">Address</label>
+          <input type="text" id="address" placeholder="123 Main St, City, State">
+
+          <label for="summary">Professional Summary</label>
+          <textarea id="summary" placeholder="Brief summary of your professional background"></textarea>
+
+          <h2>Experience</h2>
+          <div id="experience-list" class="section-list">
+            <!-- Experience items will be added here -->
+          </div>
+          <button type="button" id="add-experience" class="btn-secondary">Add Experience</button>
+
+          <h2>Education</h2>
+          <div id="education-list" class="section-list">
+            <!-- Education items will be added here -->
+          </div>
+          <button type="button" id="add-education" class="btn-secondary">Add Education</button>
+
+          <h2>Skills</h2>
+          <input type="text" id="skills" placeholder="JavaScript, Python, etc. (comma separated)">
+
+          <h2>Projects</h2>
+          <div id="projects-list" class="section-list">
+            <!-- Projects will be added here -->
+          </div>
+          <button type="button" id="add-project" class="btn-secondary">Add Project</button>
+
+          <button type="button" id="generate-cover-letter" class="btn-primary">Generate Cover Letter</button>
+
+          <h2>Job Matching</h2>
+          <label for="job-description">Paste Job Description</label>
+          <textarea id="job-description" placeholder="Paste the job description here to get matching suggestions"></textarea>
+          <button type="button" id="analyze-job" class="btn-primary">Analyze Job Match</button>
+          <div id="job-analysis" style="margin-top: 15px;"></div>
+
+          <h2>Personal Brand Dashboard</h2>
+          <div id="dashboard" class="dashboard">
+            <div class="dashboard-item">
+              <h4>ATS Score</h4>
+              <div class="score-circle" id="ats-score">0%</div>
+            </div>
+            <div class="dashboard-item">
+              <h4>Skills Rating</h4>
+              <div class="skill-rating" id="skill-rating">0/10</div>
+            </div>
+            <div class="dashboard-item">
+              <h4>Resume Completeness</h4>
+              <div class="progress-bar">
+                <div class="progress-fill" id="completeness-bar"></div>
+              </div>
+              <span id="completeness-text">0%</span>
+            </div>
+            <div class="dashboard-item">
+              <h4>Strengths</h4>
+              <ul id="strengths-list"></ul>
+            </div>
+          </div>
+        </form>
+
+        <div class="preview">
+          <h2>Resume Preview</h2>
+          <div id="preview-content">
+            <h1 id="preview-name">Your Name</h1>
+            <p id="preview-contact">Email | Phone | Address</p>
+            <h3>Professional Summary</h3>
+            <p id="preview-summary">Your professional summary will appear here.</p>
+            <h3>Experience</h3>
+            <div id="preview-experience"></div>
+            <h3>Education</h3>
+            <div id="preview-education"></div>
+            <h3>Skills</h3>
+            <p id="preview-skills">Your skills will appear here.</p>
+            <h3>Projects</h3>
+            <div id="preview-projects"></div>
+          </div>
+          <button id="download-pdf" class="btn-primary">Download PDF</button>
+          <button id="download-png" class="btn-primary">Download PNG</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal for Cover Letter -->
+    <div id="cover-letter-modal" class="modal" style="display: none;">
+      <div class="modal-content">
+        <span id="close-modal" style="cursor: pointer; float: right;">&times;</span>
+        <h2>Cover Letter</h2>
+        <textarea id="cover-letter-text" rows="10" style="width: 100%;"></textarea>
+        <button id="download-cover-pdf" class="btn-primary">Download Cover Letter PDF</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Login Modal -->
+  <div class="modal" id="login-modal" aria-hidden="true" aria-modal="true" role="dialog" aria-labelledby="login-title">
+    <div class="modal-content">
+      <button class="modal-close" id="login-close" aria-label="Close login form">&times;</button>
+      <h2 id="login-title">Login</h2>
+      <form id="login-form">
+        <label for="login-email">Email:</label>
+        <input id="login-email" type="email" required placeholder="you@example.com" />
+        <label for="login-password">Password:</label>
+        <input id="login-password" type="password" required placeholder="Your password" />
+        <button class="submit-btn" type="submit">Log In</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Signup Modal -->
+  <div class="modal" id="signup-modal" aria-hidden="true" aria-modal="true" role="dialog" aria-labelledby="signup-title">
+    <div class="modal-content">
+      <button class="modal-close" id="signup-close" aria-label="Close signup form">&times;</button>
+      <h2 id="signup-title">Sign Up</h2>
+      <form id="signup-form">
+        <label for="signup-email">Email:</label>
+        <input id="signup-email" type="email" required placeholder="you@example.com" />
+        <label for="signup-password">Password:</label>
+        <input id="signup-password" type="password" required placeholder="Choose a password" />
+        <button class="submit-btn" type="submit">Sign Up</button>
+      </form>
+    </div>
+  </div>
+
+<script>
+  // Sample jobs data (same as jobs.html to keep consistent)
+  const jobs = [
+    { id: 1, title: "Frontend Developer", company: "TechSoft", location: "New York, NY", category: "Software Engineering" },
+    { id: 2, title: "Marketing Manager", company: "Bright Marketing", location: "San Francisco, CA", category: "Marketing" },
+    { id: 3, title: "UI/UX Designer", company: "DesignPro", location: "Remote", category: "Design" },
+    { id: 4, title: "Sales Executive", company: "SalesHub", location: "Chicago, IL", category: "Sales" },
+    { id: 5, title: "Customer Support Specialist", company: "HelpDesk", location: "Austin, TX", category: "Customer Support" },
+    { id: 6, title: "Data Scientist", company: "DataLabs", location: "Boston, MA", category: "Data Science" },
+    { id: 7, title: "Backend Engineer", company: "TechSoft", location: "New York, NY", category: "Software Engineering" },
+    { id: 8, title: "Content Strategist", company: "Bright Marketing", location: "Remote", category: "Marketing" },
+    { id: 9, title: "Graphic Designer", company: "DesignPro", location: "Los Angeles, CA", category: "Design" },
+    { id: 10, title: "Account Manager", company: "SalesHub", location: "Chicago, IL", category: "Sales" },
+    { id: 11, title: "Technical Support", company: "HelpDesk", location: "Austin, TX", category: "Customer Support" },
+    { id: 12, title: "Machine Learning Engineer", company: "DataLabs", location: "Boston, MA", category: "Data Science" },
+    { id: 13, title: "Fullstack Developer", company: "TechSoft", location: "Remote", category: "Software Engineering" },
+    { id: 14, title: "Social Media Manager", company: "Bright Marketing", location: "San Francisco, CA", category: "Marketing" },
+    { id: 15, title: "Product Designer", company: "DesignPro", location: "New York, NY", category: "Design" }
+  ];
+
+  // Extract unique categories for category cards
+  const uniqueCategories = [...new Set(jobs.map(j => j.category))];
+
+  // DOM elements
+  const categoryListEl = document.getElementById('category-list');
+  const jobListEl = document.getElementById('job-list');
+  const searchForm = document.getElementById('search-form');
+  const searchInput = document.getElementById('search-input');
+
+  let selectedCategory = null;
+
+  // Render category cards
+  function renderCategories() {
+    categoryListEl.innerHTML = '';
+    uniqueCategories.forEach(cat => {
+      const div = document.createElement('div');
+      div.className = 'category-card';
+      div.textContent = cat;
+      div.dataset.category = cat;
+      categoryListEl.appendChild(div);
+    });
+  }
+
+  // Render job previews (max 6)
+  function renderJobsPreview(filter = '') {
+    jobListEl.innerHTML = '';
+    let filteredJobs = jobs;
+
+    if (selectedCategory) {
+      filteredJobs = filteredJobs.filter(job => job.category === selectedCategory);
+    }
+    if (filter) {
+      const q = filter.toLowerCase();
+      filteredJobs = filteredJobs.filter(job =>
+        job.title.toLowerCase().includes(q) ||
+        job.company.toLowerCase().includes(q) ||
+        job.location.toLowerCase().includes(q)
+      );
+    }
+
+    const jobsToShow = filteredJobs.slice(0, 6);
+
+    if (jobsToShow.length === 0) {
+      jobListEl.innerHTML = `<p style="text-align:center; font-size:1.2rem; color:#555;">No jobs found.</p>`;
+      return;
+    }
+
+    jobsToShow.forEach(job => {
+      const card = document.createElement('div');
+      card.className = 'job-card';
+      card.tabIndex = 0;
+      card.setAttribute('role', 'button');
+      card.innerHTML = `
+        <div class="job-title">${job.title}</div>
+        <div class="company-name">${job.company}</div>
+        <div class="job-location">${job.location}</div>
+      `;
+      card.addEventListener('click', () => {
+        alert(`You clicked on ${job.title} at ${job.company}`);
+      });
+      jobListEl.appendChild(card);
+    });
+  }
+
+  // Handle category click
+  categoryListEl.addEventListener('click', e => {
+    const card = e.target.closest('.category-card');
+    if (!card) return;
+    if (selectedCategory === card.dataset.category) {
+      selectedCategory = null;
+    } else {
+      selectedCategory = card.dataset.category;
+    }
+    updateCategorySelection();
+    renderJobsPreview(searchInput.value.trim());
+  });
+
+  function updateCategorySelection() {
+    const cards = categoryListEl.querySelectorAll('.category-card');
+    cards.forEach(c => {
+      c.classList.toggle('selected', c.dataset.category === selectedCategory);
+    });
+  }
+
+  // Search submit
+  searchForm.addEventListener('submit', e => {
+    e.preventDefault();
+    selectedCategory = null;
+    updateCategorySelection();
+    renderJobsPreview(searchInput.value.trim());
+  });
+
+  // Login/signup modal logic
+  const loginBtn = document.getElementById('login-btn');
+  const signupBtn = document.getElementById('signup-btn');
+  const loginModal = document.getElementById('login-modal');
+  const signupModal = document.getElementById('signup-modal');
+  const loginClose = document.getElementById('login-close');
+  const signupClose = document.getElementById('signup-close');
+
+  function openModal(modal) {
+    modal.classList.add('active');
+    modal.setAttribute('aria-hidden', 'false');
+    const input = modal.querySelector('input');
+    if (input) input.focus();
+  }
+  function closeModal(modal) {
+    modal.classList.remove('active');
+    modal.setAttribute('aria-hidden', 'true');
+  }
+
+  loginBtn.addEventListener('click', () => openModal(loginModal));
+  signupBtn.addEventListener('click', () => openModal(signupModal));
+  loginClose.addEventListener('click', () => closeModal(loginModal));
+  signupClose.addEventListener('click', () => closeModal(signupModal));
+
+  window.addEventListener('click', e => {
+    if (e.target === loginModal) closeModal(loginModal);
+    if (e.target === signupModal) closeModal(signupModal);
+  });
+
+  document.getElementById('login-form').addEventListener('submit', e => {
+    e.preventDefault();
+    alert('Logged in (demo only)');
+    closeModal(loginModal);
+  });
+  document.getElementById('signup-form').addEventListener('submit', e => {
+    e.preventDefault();
+    alert('Signed up (demo only)');
+    closeModal(signupModal);
+  });
+
+  // Init render
+  renderCategories();
+  renderJobsPreview();
+  </script>
+
+  <script>
+    // Section toggle logic
+    function showSection(section) {
+      const sections = document.querySelectorAll('.page-section');
+      sections.forEach(sec => {
+        if (sec.id === section + '-section') {
+          sec.classList.add('active');
+        } else {
+          sec.classList.remove('active');
+        }
+      });
+    }
+
+    // Theme toggle logic
+    const themeToggleBtn = document.getElementById('theme-toggle');
+    themeToggleBtn.addEventListener('click', () => {
+      document.body.classList.toggle('dark-theme');
+      if (document.body.classList.contains('dark-theme')) {
+        themeToggleBtn.textContent = '☀️ Light Mode';
+      } else {
+        themeToggleBtn.textContent = '🌙 Dark Mode';
+      }
+    });
+  </script>
+
+  <script src="templates.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>

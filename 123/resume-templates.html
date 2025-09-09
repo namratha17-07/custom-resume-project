@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Resume Templates - BeamJobs Clone</title>
+  <style>
+    body {
+      margin: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #f5f7fa; color: #222;
+      min-height: 100vh; display: flex; flex-direction: column;
+    }
+    header {
+      background: #0047ab;
+      color: white;
+      padding: 1rem 2rem;
+      display: flex; justify-content: space-between; align-items: center;
+      position: sticky; top: 0; z-index: 10;
+    }
+    header h1 {
+      margin: 0; font-weight: 700;
+      font-size: 1.8rem;
+      cursor: pointer;
+      user-select: none;
+    }
+    header h1:hover {
+      text-decoration: underline;
+    }
+    main {
+      max-width: 900px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+      flex-grow: 1;
+    }
+    .job-info {
+      background: white;
+      padding: 1rem 1.5rem;
+      border-radius: 8px;
+      box-shadow: 0 2px 12px rgb(0 0 0 / 0.1);
+      margin-bottom: 2rem;
+    }
+    .job-info h2 {
+      margin: 0 0 0.5rem 0;
+      color: #0047ab;
+    }
+    .job-info p {
+      margin: 0.2rem 0;
+      font-weight: 600;
+    }
+
+    .templates {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.5rem;
+    }
+    .template-card {
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0 2px 12px rgb(0 0 0 / 0.1);
+      padding: 1rem;
+      cursor: pointer;
+      transition: box-shadow 0.3s;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .template-card:hover {
+      box-shadow: 0 4px 20px rgb(0 71 171 / 0.4);
+    }
+    .template-preview {
+      height: 180px;
+      background: linear-gradient(135deg, #0047ab 0%, #003080 100%);
+      border-radius: 6px;
+      margin-bottom: 1rem;
+      color: white;
+      padding: 1rem;
+      font-weight: 700;
+      font-size: 1.2rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      text-align: center;
+      user-select: none;
+    }
+    .template-title {
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+      text-align: center;
+    }
+    .use-template-btn {
+      background: #0047ab;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      padding: 0.6rem 1.2rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.3s;
+      align-self: center;
+      margin-top: auto;
+    }
+    .use-template-btn:hover {
+      background: #003080;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1 onclick="location.href='index.html'">BeamJobs Clone</h1>
+</header>
+
+<main>
+  <section class="job-info" aria-label="Selected job information">
+    <h2 id="job-title">Loading...</h2>
+    <p id="job-company"></p>
+    <p id="job-location"></p>
+  </section>
+
+  <section class="templates" aria-label="Resume templates list" id="templates-list">
+    <!-- Template cards inserted by JS -->
+  </section>
+</main>
+
+<script>
+  // Sample jobs data same as before for reference
+  const jobs = [
+    { id: 1, title: "Frontend Developer", company: "TechSoft", location: "New York, NY", category: "Software Engineering" },
+    { id: 2, title: "Marketing Manager", company: "Bright Marketing", location: "San Francisco, CA", category: "Marketing" },
+    { id: 3, title: "UI/UX Designer", company: "DesignPro", location: "Remote", category: "Design" },
+    { id: 4, title: "Sales Executive", company: "SalesHub", location: "Chicago, IL", category: "Sales" },
+    { id: 5, title: "Customer Support Specialist", company: "HelpDesk", location: "Austin, TX", category: "Customer Support" },
+    { id: 6, title: "Data Scientist", company: "DataLabs", location: "Boston, MA", category: "Data Science" },
+    { id: 7, title: "Backend Engineer", company: "TechSoft", location: "New York, NY", category: "Software Engineering" },
+    { id: 8, title: "Content Strategist", company: "Bright Marketing", location: "Remote", category: "Marketing" },
+    { id: 9, title: "Graphic Designer", company: "DesignPro", location: "Los Angeles, CA", category: "Design" },
+    { id: 10, title: "Account Manager", company: "SalesHub", location: "Chicago, IL", category: "Sales" },
+    { id: 11, title: "Technical Support", company: "HelpDesk", location: "Austin, TX", category: "Customer Support" },
+    { id: 12, title: "Machine Learning Engineer", company: "DataLabs", location: "Boston, MA", category: "Data Science" },
+    { id: 13, title: "Fullstack Developer", company: "TechSoft", location: "Remote", category: "Software Engineering" },
+    { id: 14, title: "Social Media Manager", company: "Bright Marketing", location: "San Francisco, CA", category: "Marketing" },
+    { id: 15, title: "Product Designer", company: "DesignPro", location: "New York, NY", category: "Design" }
+  ];
+
+  // Sample resume templates data
+  const templates = [
+    { id: 1, name: "Modern Professional", previewText: "Clean, modern layout with emphasis on skills & experience." },
+    { id: 2, name: "Creative Designer", previewText: "Stylish template with bold headers and graphic elements." },
+    { id: 3, name: "Simple & Clean", previewText: "Minimalistic design focusing on clarity and readability." },
+    { id: 4, name: "Technical Specialist", previewText: "Detailed sections ideal for technical and engineering roles." },
+    { id: 5, name: "Executive", previewText: "Elegant layout suitable for senior and executive positions." }
+  ];
+
+  // Get job ID from URL param
+  const urlParams = new URLSearchParams(window.location.search);
+  const jobId = Number(urlParams.get('jobId'));
+
+  // Find selected job from jobs list
+  const selectedJob = jobs.find(j => j.id === jobId);
+
+  const jobTitleEl = document.getElementById('job-title');
+  const jobCompanyEl = document.getElementById('job-company');
+  const jobLocationEl = document.getElementById('job-location');
+  const templatesListEl = document.getElementById('templates-list');
+
+  // Render selected job info
+  if (selectedJob) {
+    jobTitleEl.textContent = selectedJob.title;
+    jobCompanyEl.textContent = `Company: ${selectedJob.company}`;
+    jobLocationEl.textContent = `Location: ${selectedJob.location}`;
+  } else {
+    jobTitleEl.textContent = "Job not found";
+    jobCompanyEl.textContent = "";
+    jobLocationEl.textContent = "";
+  }
+
+  // Render templates list
+  function renderTemplates() {
+    templatesListEl.innerHTML = '';
+    templates.forEach(template => {
+      const card = document.createElement('article');
+      card.className = 'template-card';
+      card.tabIndex = 0;
+      card.setAttribute('role', 'button');
+      card.innerHTML = `
+        <div class="template-preview">${template.name}</div>
+        <div class="template-title">${template.name}</div>
+        <p>${template.previewText}</p>
+        <button class="use-template-btn" aria-label="Use template ${template.name}">Use this template</button>
+      `;
+      card.querySelector('.use-template-btn').addEventListener('click', () => {
+        alert(`You selected the "${template.name}" template for the "${selectedJob ? selectedJob.title : 'unknown job'}".`);
+      });
+      templatesListEl.appendChild(card);
+    });
+  }
+
+  renderTemplates();
+
+  // Optional: Click on header to go home
+  document.querySelector('header h1').addEventListener('click', () => {
+    window.location.href = 'index.html';
+  });
+</script>
+
+</body>
+</html>

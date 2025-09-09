@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Advanced Resume Builder</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- Include jsPDF for PDF export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <!-- Include html2canvas for screenshot -->
+  <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Advanced Resume Builder</h1>
+      <p>Create professional resumes with AI assistance</p>
+    </header>
+
+  <div class="builder">
+    <form id="resume-form">
+      <h2>Template Selection</h2>
+      <label for="template-selector">Choose Template</label>
+      <div id="template-container"></div>
+
+      <h2>Personal Information</h2>
+        <label for="name">Full Name</label>
+        <input type="text" id="name" placeholder="John Doe">
+
+        <label for="email">Email</label>
+        <input type="email" id="email" placeholder="john@example.com">
+
+        <label for="phone">Phone</label>
+        <input type="tel" id="phone" placeholder="(123) 456-7890">
+
+        <label for="address">Address</label>
+        <input type="text" id="address" placeholder="123 Main St, City, State">
+
+        <label for="summary">Professional Summary</label>
+        <textarea id="summary" placeholder="Brief summary of your professional background"></textarea>
+
+        <h2>Experience</h2>
+        <div id="experience-list" class="section-list">
+          <!-- Experience items will be added here -->
+        </div>
+        <button type="button" id="add-experience" class="btn-secondary">Add Experience</button>
+
+        <h2>Education</h2>
+        <div id="education-list" class="section-list">
+          <!-- Education items will be added here -->
+        </div>
+        <button type="button" id="add-education" class="btn-secondary">Add Education</button>
+
+        <h2>Skills</h2>
+        <input type="text" id="skills" placeholder="JavaScript, Python, etc. (comma separated)">
+
+        <h2>Projects</h2>
+        <div id="projects-list" class="section-list">
+          <!-- Projects will be added here -->
+        </div>
+        <button type="button" id="add-project" class="btn-secondary">Add Project</button>
+
+        <button type="button" id="generate-cover-letter" class="btn-primary">Generate Cover Letter</button>
+
+        <h2>Job Matching</h2>
+        <label for="job-description">Paste Job Description</label>
+        <textarea id="job-description" placeholder="Paste the job description here to get matching suggestions"></textarea>
+        <button type="button" id="analyze-job" class="btn-primary">Analyze Job Match</button>
+        <div id="job-analysis" style="margin-top: 15px;"></div>
+
+        <h2>Personal Brand Dashboard</h2>
+        <div id="dashboard" class="dashboard">
+          <div class="dashboard-item">
+            <h4>ATS Score</h4>
+            <div class="score-circle" id="ats-score">0%</div>
+          </div>
+          <div class="dashboard-item">
+            <h4>Skills Rating</h4>
+            <div class="skill-rating" id="skill-rating">0/10</div>
+          </div>
+          <div class="dashboard-item">
+            <h4>Resume Completeness</h4>
+            <div class="progress-bar">
+              <div class="progress-fill" id="completeness-bar"></div>
+            </div>
+            <span id="completeness-text">0%</span>
+          </div>
+          <div class="dashboard-item">
+            <h4>Strengths</h4>
+            <ul id="strengths-list"></ul>
+          </div>
+        </div>
+      </form>
+
+      <div class="preview">
+        <h2>Resume Preview</h2>
+        <div id="preview-content">
+          <h1 id="preview-name">Your Name</h1>
+          <p id="preview-contact">Email | Phone | Address</p>
+          <h3>Professional Summary</h3>
+          <p id="preview-summary">Your professional summary will appear here.</p>
+          <h3>Experience</h3>
+          <div id="preview-experience"></div>
+          <h3>Education</h3>
+          <div id="preview-education"></div>
+          <h3>Skills</h3>
+          <p id="preview-skills">Your skills will appear here.</p>
+          <h3>Projects</h3>
+          <div id="preview-projects"></div>
+        </div>
+        <button id="download-pdf" class="btn-primary">Download PDF</button>
+        <button id="download-png" class="btn-primary">Download PNG</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal for Cover Letter -->
+  <div id="cover-letter-modal" class="modal" style="display: none;">
+    <div class="modal-content">
+      <span id="close-modal" style="cursor: pointer; float: right;">&times;</span>
+      <h2>Cover Letter</h2>
+      <textarea id="cover-letter-text" rows="10" style="width: 100%;"></textarea>
+      <button id="download-cover-pdf" class="btn-primary">Download Cover Letter PDF</button>
+    </div>
+  </div>
+
+  <script src="templates.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>

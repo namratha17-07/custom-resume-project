@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>All Jobs - BeamJobs Clone</title>
+  <style>
+    body {
+      margin: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #f5f7fa; color: #222;
+      min-height: 100vh; display: flex; flex-direction: column;
+    }
+    header {
+      background: #0047ab;
+      color: white;
+      padding: 1rem 2rem;
+      display: flex; justify-content: space-between; align-items: center;
+      position: sticky; top: 0; z-index: 10;
+    }
+    header h1 {
+      margin: 0; font-weight: 700;
+      font-size: 1.8rem;
+      cursor: pointer;
+      user-select: none;
+    }
+    header nav a {
+      color: white;
+      text-decoration: none;
+      font-weight: 600;
+      margin-left: 1rem;
+      transition: color 0.3s;
+    }
+    header nav a:hover {
+      color: #cce0ff;
+    }
+
+    main {
+      max-width: 900px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+      flex-grow: 1;
+    }
+
+    .filters {
+      margin-bottom: 1rem;
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .job-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit,minmax(280px,1fr));
+      gap: 1.2rem;
+    }
+    .job-card {
+      background: white;
+      padding: 1rem 1.2rem;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgb(0 0 0 / 0.1);
+      cursor: pointer;
+      transition: box-shadow 0.3s;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .job-card:hover {
+      box-shadow: 0 4px 16px rgb(0 0 0 / 0.15);
+    }
+    .job-title {
+      font-weight: 700;
+      font-size: 1.1rem;
+      margin-bottom: 0.3rem;
+      color: #0047ab;
+    }
+    .company-name {
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 0.3rem;
+    }
+    .job-location {
+      font-size: 0.9rem;
+      color: #777;
+      margin-bottom: 0.5rem;
+    }
+
+    .pagination {
+      margin-top: 2rem;
+      text-align: center;
+    }
+    .pagination button {
+      background: #0047ab;
+      border: none;
+      color: white;
+      padding: 0.6rem 1rem;
+      margin: 0 0.3rem;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: background 0.3s;
+    }
+    .pagination button:disabled {
+      background: #a3bffa;
+      cursor: not-allowed;
+    }
+    .pagination button:hover:not(:disabled) {
+      background: #003080;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1 onclick="location.href='index.html'">BeamJobs Clone</h1>
+  <nav>
+    <a href="index.html">Home</a>
+  </nav>
+</header>
+
+<main>
+  <div class="filters">
+    <input type="text" id="search-input" placeholder="Search jobs..." aria-label="Search jobs" />
+    <select id="category-filter" aria-label="Filter by category">
+      <option value="">All Categories</option>
+      <!-- categories inserted by JS -->
+    </select>
+  </div>
+
+  <div class="job-list" id="job-list" role="list" aria-label="Job listings">
+    <!-- jobs inserted by JS -->
+  </div>
+
+  <div class="pagination" id="pagination">
+    <!-- pagination buttons inserted by JS -->
+  </div>
+</main>
+
+<script>
+  // Sample jobs data
+  const jobs = [
+    { id: 1, title: "Frontend Developer", company: "TechSoft", location: "New York, NY", category: "Software Engineering" },
+    { id: 2, title: "Marketing Manager", company: "Bright Marketing", location: "San Francisco, CA", category: "Marketing" },
+    { id: 3, title: "UI/UX Designer", company: "DesignPro", location: "Remote", category: "Design" },
+    { id: 4, title: "Sales Executive", company: "SalesHub", location: "Chicago, IL", category: "Sales" },
+    { id: 5, title: "Customer Support Specialist", company: "HelpDesk", location: "Austin, TX", category: "Customer Support" },
+    { id: 6, title: "Data Scientist", company: "DataLabs", location: "Boston, MA", category: "Data Science" },
+    { id: 7, title: "Backend Engineer", company: "TechSoft", location: "New York, NY", category: "Software Engineering" },
+    { id: 8, title: "Content Strategist", company: "Bright Marketing", location: "Remote", category: "Marketing" },
+    { id: 9, title: "Graphic Designer", company: "DesignPro", location: "Los Angeles, CA", category: "Design" },
+    { id: 10, title: "Account Manager", company: "SalesHub", location: "Chicago, IL", category: "Sales" },
+    { id: 11, title: "Technical Support", company: "HelpDesk", location: "Austin, TX", category: "Customer Support" },
+    { id: 12, title: "Machine Learning Engineer", company: "DataLabs", location: "Boston, MA", category: "Data Science" },
+    { id: 13, title: "Fullstack Developer", company: "TechSoft", location: "Remote", category: "Software Engineering" },
+    { id: 14, title: "Social Media Manager", company: "Bright Marketing", location: "San Francisco, CA", category: "Marketing" },
+    { id: 15, title: "Product Designer", company: "DesignPro", location: "New York, NY", category: "Design" }
+  ];
+
+  const jobsPerPage = 6;
+  let currentPage = 1;
+  let filteredJobs = [...jobs];
+
+  const jobListEl = document.getElementById('job-list');
+  const paginationEl = document.getElementById('pagination');
+  const searchInput = document.getElementById('search-input');
+  const categoryFilter = document.getElementById('category-filter');
+
+  // Extract unique categories for filter dropdown
+  const uniqueCategories = [...new Set(jobs.map(j => j.category))];
+
+  function populateCategoryFilter() {
+    uniqueCategories.forEach(cat => {
+      const option = document.createElement('option');
+      option.value = cat;
+      option.textContent = cat;
+      categoryFilter.appendChild(option);
+    });
+  }
+
+  function renderJobs() {
+    jobListEl.innerHTML = '';
+
+    // Calculate start and end indices for current page
+    const start = (currentPage - 1) * jobsPerPage;
+    const end = start + jobsPerPage;
+    const jobsToShow = filteredJobs.slice(start, end);
+
+    if (jobsToShow.length === 0) {
+      jobListEl.innerHTML = `<p style="text-align:center; font-size:1.2rem; color:#555;">No jobs found.</p>`;
+      return;
+    }
+
+    jobsToShow.forEach(job => {
+      const card = document.createElement('div');
+      card.className = 'job-card';
+      card.tabIndex = 0;
+      card.setAttribute('role', 'button');
+      card.innerHTML = `
+        <div class="job-title">${job.title}</div>
+        <div class="company-name">${job.company}</div>
+        <div class="job-location">${job.location}</div>
+      `;
+      // Click navigates to resume-templates.html with jobId param
+      card.addEventListener('click', () => {
+        window.location.href = `resume-templates.html?jobId=${job.id}`;
+      });
+      // Optional: keyboard accessibility (Enter key)
+      card.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          window.location.href = `resume-templates.html?jobId=${job.id}`;
+        }
+      });
+
+      jobListEl.appendChild(card);
+    });
+
+    renderPagination();
+  }
+
+  function renderPagination() {
+    paginationEl.innerHTML = '';
+    const totalPages = Math.ceil(filteredJobs.length / jobsPerPage);
+
+    if (totalPages <= 1) return; // No pagination needed
+
+    const prevBtn = document.createElement('button');
+    prevBtn.textContent = 'Prev';
+    prevBtn.disabled = currentPage === 1;
+    prevBtn.addEventListener('click', () => {
+      if (currentPage > 1) {
+        currentPage--;
+        renderJobs();
+      }
+    });
+    paginationEl.appendChild(prevBtn);
+
+    // Show page numbers (optional)
+    for (let i = 1; i <= totalPages; i++) {
+      const pageBtn = document.createElement('button');
+      pageBtn.textContent = i;
+      pageBtn.disabled = i === currentPage;
+      pageBtn.addEventListener('click', () => {
+        currentPage = i;
+        renderJobs();
+      });
+      paginationEl.appendChild(pageBtn);
+    }
+
+    const nextBtn = document.createElement('button');
+    nextBtn.textContent = 'Next';
+    nextBtn.disabled = currentPage === totalPages;
+    nextBtn.addEventListener('click', () => {
+      if (currentPage < totalPages) {
+        currentPage++;
+        renderJobs();
+      }
+    });
+    paginationEl.appendChild(nextBtn);
+  }
+
+  function filterJobs() {
+    const searchTerm = searchInput.value.toLowerCase();
+    const category = categoryFilter.value;
+
+    filteredJobs = jobs.filter(job => {
+      const matchesSearch = job.title.toLowerCase().includes(searchTerm) || job.company.toLowerCase().includes(searchTerm) || job.location.toLowerCase().includes(searchTerm);
+      const matchesCategory = category ? job.category === category : true;
+      return matchesSearch && matchesCategory;
+    });
+    currentPage = 1;
+    renderJobs();
+  }
+
+  // Initialize
+  populateCategoryFilter();
+  renderJobs();
+
+  // Event listeners
+  searchInput.addEventListener('input', filterJobs);
+  categoryFilter.addEventListener('change', filterJobs);
+</script>
+
+</body>
+</html>
